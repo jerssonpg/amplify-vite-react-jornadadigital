@@ -98,7 +98,7 @@ function PanelPrincipal({
 
   return (
     <View padding="24px" maxWidth="1100px" margin="0 auto">
-      <Flex justifyContent="space-between" alignItems="center" wrap="wrap" paddingBottom="16px" borderBottom="2px solid #cbd5e1">
+      <Flex justifyContent="space-between" alignItems="center" wrap="wrap" paddingBottom="16px" style={{ borderBottom: '2px solid #cbd5e1' }}>
         <View>
           <Heading level={3}>Jornada Digital — Control de Asistencia</Heading>
           <Text fontSize="14px">
