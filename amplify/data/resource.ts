@@ -1,17 +1,48 @@
-import { type ClientSchema, a, defineData } from "@aws-amplify/backend";
+import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 
-/*== STEP 1 ===============================================================
-The section below creates a Todo database table with a "content" field. Try
-adding a new "isDone" field as a boolean. The authorization rule below
-specifies that any user authenticated via an API key can "create", "read",
-"update", and "delete" any "Todo" records.
-=========================================================================*/
 const schema = a.schema({
-  Todo: a
+  // 1. Catálogo de las 5 Empresas
+  Empresa: a
     .model({
-      content: a.string(),
+      nombre: a.string().required(),
+      rfc: a.string(),
+      activa: a.boolean().default(true),
     })
-    .authorization((allow) => [allow.publicApiKey()]),
+    .authorization((allow) => [
+      allow.groups(['Administradores']).to(['create', 'read', 'update', 'delete']),
+      allow.groups(['AuditorGobierno', 'Contadores', 'Empleados']).to(['read']),
+    ]),
+
+  // 2. Catálogo de Empleados (Altas y Bajas por Contador y Admin)
+  Empleado: a
+    .model({
+      empresaId: a.string().required(),
+      correo: a.string().required(),
+      nombreCompleto: a.string().required(),
+      puesto: a.string(),
+      activo: a.boolean().default(true), // Para bajas lógicas sin borrar historial
+    })
+    .authorization((allow) => [
+      allow.groups(['Administradores']).to(['create', 'read', 'update', 'delete']),
+      allow.groups(['Contadores']).to(['create', 'read', 'update']), // Dan de alta y baja (activo: false)
+      allow.groups(['AuditorGobierno']).to(['read']), // Solo lectura
+      allow.owner().to(['read']), // El empleado puede leer su propio perfil
+    ]),
+
+  // 3. Registro de Entradas y Salidas (Inmutable para auditoría)
+  Asistencia: a
+    .model({
+      empresaId: a.string().required(),
+      empleadoCorreo: a.string().required(),
+      empleadoNombre: a.string().required(),
+      tipo: a.enum(['ENTRADA', 'SALIDA']),
+      fechaHora: a.datetime().required(),
+    })
+    .authorization((allow) => [
+      allow.groups(['Empleados']).to(['create']), // Solo registran entrada/salida (no editan ni borran)
+      allow.groups(['Contadores', 'AuditorGobierno']).to(['read']), // Solo lectura para reportes y auditoría
+      allow.groups(['Administradores']).to(['create', 'read', 'update', 'delete']),
+    ]),
 });
 
 export type Schema = ClientSchema<typeof schema>;
@@ -19,39 +50,6 @@ export type Schema = ClientSchema<typeof schema>;
 export const data = defineData({
   schema,
   authorizationModes: {
-    defaultAuthorizationMode: "apiKey",
-    // API Key is used for a.allow.public() rules
-    apiKeyAuthorizationMode: {
-      expiresInDays: 30,
-    },
+    defaultAuthorizationMode: 'userPool',
   },
 });
-
-/*== STEP 2 ===============================================================
-Go to your frontend source code. From your client-side code, generate a
-Data client to make CRUDL requests to your table. (THIS SNIPPET WILL ONLY
-WORK IN THE FRONTEND CODE FILE.)
-
-Using JavaScript or Next.js React Server Components, Middleware, Server 
-Actions or Pages Router? Review how to generate Data clients for those use
-cases: https://docs.amplify.aws/gen2/build-a-backend/data/connect-to-API/
-=========================================================================*/
-
-/*
-"use client"
-import { generateClient } from "aws-amplify/data";
-import type { Schema } from "@/amplify/data/resource";
-
-const client = generateClient<Schema>() // use this Data client for CRUDL requests
-*/
-
-/*== STEP 3 ===============================================================
-Fetch records from the database and use them in your frontend component.
-(THIS SNIPPET WILL ONLY WORK IN THE FRONTEND CODE FILE.)
-=========================================================================*/
-
-/* For example, in a React component, you can use this snippet in your
-  function's RETURN statement */
-// const { data: todos } = await client.models.Todo.list()
-
-// return <ul>{todos.map(todo => <li key={todo.id}>{todo.content}</li>)}</ul>
