@@ -13,23 +13,22 @@ const schema = a.schema({
       allow.groups(['AuditorGobierno', 'Contadores', 'Empleados']).to(['read']),
     ]),
 
-  // 2. Catálogo de Empleados (Altas y Bajas por Contador y Admin)
+  // 2. Catálogo de Empleados
   Empleado: a
     .model({
       empresaId: a.string().required(),
       correo: a.string().required(),
       nombreCompleto: a.string().required(),
       puesto: a.string(),
-      activo: a.boolean().default(true), // Para bajas lógicas sin borrar historial
+      activo: a.boolean().default(true),
     })
     .authorization((allow) => [
       allow.groups(['Administradores']).to(['create', 'read', 'update', 'delete']),
-      allow.groups(['Contadores']).to(['create', 'read', 'update']), // Dan de alta y baja (activo: false)
-      allow.groups(['AuditorGobierno']).to(['read']), // Solo lectura
-      allow.owner().to(['read']), // El empleado puede leer su propio perfil
+      allow.groups(['Contadores']).to(['create', 'read', 'update']),
+      allow.groups(['AuditorGobierno', 'Empleados']).to(['read']),
     ]),
 
-  // 3. Registro de Entradas y Salidas (Inmutable para auditoría)
+  // 3. Registro de Entradas y Salidas
   Asistencia: a
     .model({
       empresaId: a.string().required(),
@@ -39,8 +38,8 @@ const schema = a.schema({
       fechaHora: a.datetime().required(),
     })
     .authorization((allow) => [
-      allow.groups(['Empleados']).to(['create']), // Solo registran entrada/salida (no editan ni borran)
-      allow.groups(['Contadores', 'AuditorGobierno']).to(['read']), // Solo lectura para reportes y auditoría
+      allow.groups(['Empleados']).to(['create', 'read']),
+      allow.groups(['Contadores', 'AuditorGobierno']).to(['read']),
       allow.groups(['Administradores']).to(['create', 'read', 'update', 'delete']),
     ]),
 });
